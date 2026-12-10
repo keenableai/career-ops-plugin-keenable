@@ -10,8 +10,10 @@
 // Keyless by default: POST /v1/search/public with an X-Keenable-Title header.
 // With KEENABLE_API_KEY in .env the same request goes to /v1/search with
 // X-API-Key; the key only lifts the keyless rate limit (10 requests/s and
-// 1,000/hour per IP). A request carries the query text and nothing else: no CV,
-// no tracker rows, no pipeline.
+// 1,000/hour per IP). A request carries the query text and, only if you
+// configure one, the optional `objective` text (a second free-text field, set in
+// plugin settings or on a portals.yml entry); it never carries CV, tracker rows
+// or pipeline data, which the plugin does not read.
 //
 // All network access goes through ctx.fetch, so the engine enforces the
 // manifest's allowedHosts (api.keenable.ai).
@@ -53,6 +55,23 @@ function clampInt(value, fallback) {
 
 const SITE_RE = /^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s()"]*)?$/i;
 
+/** The first `max` Unicode code points of `text`, without allocating for the discarded rest. */
+function capCodePoints(text, max) {
+  let count = 0;
+  let end = 0;
+  for (const ch of text) {
+    if (count === max) return text.slice(0, end);
+    count += 1;
+    end += ch.length;
+  }
+  return text;
+}
+
+/** The optional `objective` text (what the search is for), trimmed and capped at the API's 1,000 Unicode code points. */
+function cleanObjective(value) {
+  return typeof value === 'string' ? capCodePoints(value.trim(), 1000) : '';
+}
+
 function settingsOf(ctx) {
   const s = (ctx && ctx.settings) || {};
   const sites = Array.isArray(s.sites)
@@ -63,6 +82,7 @@ function settingsOf(ctx) {
     maxResults: clampInt(s.max_results, DEFAULT_MAX),
     sites: sites.length ? sites : [...DEFAULT_SITES],
     daysBack: Number.isFinite(days) && days > 0 ? Math.round(days) : null,
+    objective: cleanObjective(s.objective),
   };
 }
 
@@ -222,10 +242,11 @@ async function keenableSearch(ctx, body) {
   }
 }
 
-async function runQuery(ctx, rawQuery, { maxResults, sites, daysBack, entryCompany = '' }) {
+async function runQuery(ctx, rawQuery, { maxResults, sites, daysBack, entryCompany = '', objective = '' }) {
   const built = buildQuery(rawQuery, sites);
   /** @type {Record<string, unknown>} */
   const body = { query: built.query, max_results: maxResults };
+  if (objective) body.objective = objective;
   if (daysBack) body.published_after = new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10);
   const results = await keenableSearch(ctx, body);
   const seen = new Set();
@@ -259,6 +280,8 @@ async function fetchEntry(entry, ctx) {
     maxResults: entry.max_results !== undefined ? clampInt(entry.max_results, s.maxResults) : s.maxResults,
     sites: s.sites,
     daysBack: Number.isFinite(days) && days > 0 ? Math.round(days) : s.daysBack,
+    // An entry that has the key decides (blank clears the global); an absent key inherits it.
+    objective: Object.hasOwn(entry, 'objective') ? cleanObjective(entry.objective) : s.objective,
     // A tracked company's own label beats the slug in its ATS URL; a board
     // entry's name is the board, not the employer.
     entryCompany: entry._isBoard === false && typeof entry.name === 'string' ? entry.name.trim() : '',

@@ -30,7 +30,7 @@ the employer ATS hosts below, so every result links to the employer's own postin
 - During `node scan.mjs`: any `portals.yml` entry with `provider: keenable` and a
   `scan_query` runs like any other board.
 
-Only the query text is sent. Nothing from the CV, tracker or pipeline leaves
+Only the query text, and the `objective` if you set one, is sent. Nothing from the CV, tracker or pipeline leaves
 the machine.
 
 ## What it produces
@@ -58,6 +58,7 @@ Non-secret options in `config/plugins.yml` under `plugins.keenable`:
 | `max_results` | `20` | Results per query, 1-50 |
 | `sites` | the ATS hosts above | Hosts (optionally with a path, e.g. `careers.example.com/jobs`) to search when the query has no `site:` of its own |
 | `days_back` | none | Only pages published in the last N days |
+| `objective` | none | Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters. An entry may set its own. Sent only when set. |
 
 A `portals.yml` entry may set `max_results` and `days_back` for itself.
 

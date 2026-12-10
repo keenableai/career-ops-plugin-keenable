@@ -161,6 +161,46 @@ await check('settings: max_results clamped to 1-50, sites override, days_back se
   assert.strictEqual(ctx0.calls[0].body.max_results, 1);
 });
 
+await check('objective: sent when configured (settings or entry), omitted otherwise', async () => {
+  const goal = 'Finding remote machine learning roles at product companies, not agencies.';
+  const none = stubCtx({ results: [] });
+  await plugin.search('platform engineer', none);
+  assert.ok(!('objective' in none.calls[0].body));
+  const viaSettings = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.search('platform engineer', viaSettings);
+  assert.strictEqual(viaSettings.calls[0].body.objective, goal);
+  const entryWins = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.provider.fetch({ name: 'B', scan_query: 'ml engineer', _isBoard: true, objective: 'Roles in Berlin only.' }, entryWins);
+  assert.strictEqual(entryWins.calls[0].body.objective, 'Roles in Berlin only.');
+  const blank = stubCtx({ results: [], settings: { objective: '   ' } });
+  await plugin.search('x', blank);
+  assert.ok(!('objective' in blank.calls[0].body));
+});
+
+await check('objective: an absent entry key inherits the global one, a blank entry key clears it', async () => {
+  const goal = 'Finding remote machine learning roles at product companies, not agencies.';
+  const inherit = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.provider.fetch({ name: 'B', scan_query: 'ml engineer', _isBoard: true }, inherit);
+  assert.strictEqual(inherit.calls[0].body.objective, goal);
+  const cleared = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.provider.fetch({ name: 'B', scan_query: 'ml engineer', _isBoard: true, objective: '' }, cleared);
+  assert.ok(!('objective' in cleared.calls[0].body));
+});
+
+await check('objective: capped at 1,000 Unicode code points without splitting a surrogate pair', async () => {
+  const emoji = '\u{1F50D}';
+  const at1000 = 'a'.repeat(999) + emoji;
+  const exact = stubCtx({ results: [], settings: { objective: at1000 } });
+  await plugin.search('x', exact);
+  assert.strictEqual(exact.calls[0].body.objective, at1000);
+  const over = stubCtx({ results: [], settings: { objective: at1000 + 'b' } });
+  await plugin.search('x', over);
+  assert.strictEqual(over.calls[0].body.objective, at1000);
+  const entry = stubCtx({ results: [] });
+  await plugin.provider.fetch({ name: 'B', scan_query: 'ml engineer', _isBoard: true, objective: `  ${at1000}b  ` }, entry);
+  assert.strictEqual(entry.calls[0].body.objective, at1000);
+});
+
 await check('provider: scan_query from the entry; a tracked company keeps its own name, a board does not', async () => {
   const ctx = stubCtx({ results: [R.greenhouse] });
   const company = await plugin.provider.fetch({ name: 'Reddit', scan_query: 'machine learning engineer', _isBoard: false }, ctx);

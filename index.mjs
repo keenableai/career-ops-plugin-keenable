@@ -10,8 +10,10 @@
 // Keyless by default: POST /v1/search/public with an X-Keenable-Title header.
 // With KEENABLE_API_KEY in .env the same request goes to /v1/search with
 // X-API-Key; the key only lifts the keyless rate limit (10 requests/s and
-// 1,000/hour per IP). A request carries the query text and nothing else: no CV,
-// no tracker rows, no pipeline.
+// 1,000/hour per IP). A request carries the query text and, only if you
+// configure one, the optional `objective` text (a second free-text field, set in
+// plugin settings or on a portals.yml entry); it never carries CV, tracker rows
+// or pipeline data, which the plugin does not read.
 //
 // All network access goes through ctx.fetch, so the engine enforces the
 // manifest's allowedHosts (api.keenable.ai).
@@ -53,9 +55,9 @@ function clampInt(value, fallback) {
 
 const SITE_RE = /^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s()"]*)?$/i;
 
-/** The optional `objective` text (what the search is for), trimmed to the API's 1,000-character limit. */
+/** The optional `objective` text (what the search is for), trimmed and capped at the API's 1,000 Unicode code points. */
 function cleanObjective(value) {
-  return typeof value === 'string' ? value.trim().slice(0, 1000) : '';
+  return typeof value === 'string' ? Array.from(value.trim()).slice(0, 1000).join('') : '';
 }
 
 function settingsOf(ctx) {
@@ -266,7 +268,8 @@ async function fetchEntry(entry, ctx) {
     maxResults: entry.max_results !== undefined ? clampInt(entry.max_results, s.maxResults) : s.maxResults,
     sites: s.sites,
     daysBack: Number.isFinite(days) && days > 0 ? Math.round(days) : s.daysBack,
-    objective: cleanObjective(entry.objective) || s.objective,
+    // An entry that has the key decides (blank clears the global); an absent key inherits it.
+    objective: Object.hasOwn(entry, 'objective') ? cleanObjective(entry.objective) : s.objective,
     // A tracked company's own label beats the slug in its ATS URL; a board
     // entry's name is the board, not the employer.
     entryCompany: entry._isBoard === false && typeof entry.name === 'string' ? entry.name.trim() : '',

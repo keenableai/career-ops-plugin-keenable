@@ -58,7 +58,7 @@ Non-secret options in `config/plugins.yml` under `plugins.keenable`:
 | `max_results` | `20` | Results per query, 1-50 |
 | `sites` | the ATS hosts above | Hosts (optionally with a path, e.g. `careers.example.com/jobs`) to search when the query has no `site:` of its own |
 | `days_back` | none | Only pages published in the last N days |
-| `objective` | none | Optional. Use for multi-step or ambiguous searches; omit for simple lookups. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters. An entry may set its own. Sent only when set. |
+| `objective` | none | Optional. Pass it whenever the search serves a larger task or multi-step research, or the query alone is ambiguous. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters. An entry may set its own. Sent only when set. |
 
 A `portals.yml` entry may set `max_results` and `days_back` for itself.
 

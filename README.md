@@ -93,7 +93,7 @@ plugins:
 `objective` is optional and sent with every search only when you set it (a
 `portals.yml` entry may set its own; an entry with an empty `objective` sends none,
 and an entry without the key inherits yours). It is capped at 1,000 Unicode code points. Keep it to what the search is for, not CV
-or personal details. The API describes it as: "Optional. Use for multi-step or ambiguous searches; omit for simple lookups. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters."
+or personal details. The API describes it as: "Optional. Pass it whenever the search serves a larger task or multi-step research, or the query alone is ambiguous. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters."
 
 `KEENABLE_API_KEY` in `.env` is optional. Without it the plugin uses the keyless
 endpoint, limited to 10 requests/s and 1,000 requests/hour per IP; a key lifts

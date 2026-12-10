@@ -53,6 +53,11 @@ function clampInt(value, fallback) {
 
 const SITE_RE = /^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s()"]*)?$/i;
 
+/** The optional `objective` text (what the search is for), trimmed to the API's 1,000-character limit. */
+function cleanObjective(value) {
+  return typeof value === 'string' ? value.trim().slice(0, 1000) : '';
+}
+
 function settingsOf(ctx) {
   const s = (ctx && ctx.settings) || {};
   const sites = Array.isArray(s.sites)
@@ -63,6 +68,7 @@ function settingsOf(ctx) {
     maxResults: clampInt(s.max_results, DEFAULT_MAX),
     sites: sites.length ? sites : [...DEFAULT_SITES],
     daysBack: Number.isFinite(days) && days > 0 ? Math.round(days) : null,
+    objective: cleanObjective(s.objective),
   };
 }
 
@@ -222,10 +228,11 @@ async function keenableSearch(ctx, body) {
   }
 }
 
-async function runQuery(ctx, rawQuery, { maxResults, sites, daysBack, entryCompany = '' }) {
+async function runQuery(ctx, rawQuery, { maxResults, sites, daysBack, entryCompany = '', objective = '' }) {
   const built = buildQuery(rawQuery, sites);
   /** @type {Record<string, unknown>} */
   const body = { query: built.query, max_results: maxResults };
+  if (objective) body.objective = objective;
   if (daysBack) body.published_after = new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10);
   const results = await keenableSearch(ctx, body);
   const seen = new Set();
@@ -259,6 +266,7 @@ async function fetchEntry(entry, ctx) {
     maxResults: entry.max_results !== undefined ? clampInt(entry.max_results, s.maxResults) : s.maxResults,
     sites: s.sites,
     daysBack: Number.isFinite(days) && days > 0 ? Math.round(days) : s.daysBack,
+    objective: cleanObjective(entry.objective) || s.objective,
     // A tracked company's own label beats the slug in its ATS URL; a board
     // entry's name is the board, not the employer.
     entryCompany: entry._isBoard === false && typeof entry.name === 'string' ? entry.name.trim() : '',

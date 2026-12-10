@@ -161,6 +161,22 @@ await check('settings: max_results clamped to 1-50, sites override, days_back se
   assert.strictEqual(ctx0.calls[0].body.max_results, 1);
 });
 
+await check('objective: sent when configured (settings or entry), omitted otherwise', async () => {
+  const goal = 'Finding remote machine learning roles at product companies, not agencies.';
+  const none = stubCtx({ results: [] });
+  await plugin.search('platform engineer', none);
+  assert.ok(!('objective' in none.calls[0].body));
+  const viaSettings = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.search('platform engineer', viaSettings);
+  assert.strictEqual(viaSettings.calls[0].body.objective, goal);
+  const entryWins = stubCtx({ results: [], settings: { objective: goal } });
+  await plugin.provider.fetch({ name: 'B', scan_query: 'ml engineer', _isBoard: true, objective: 'Roles in Berlin only.' }, entryWins);
+  assert.strictEqual(entryWins.calls[0].body.objective, 'Roles in Berlin only.');
+  const blank = stubCtx({ results: [], settings: { objective: '   ' } });
+  await plugin.search('x', blank);
+  assert.ok(!('objective' in blank.calls[0].body));
+});
+
 await check('provider: scan_query from the entry; a tracked company keeps its own name, a board does not', async () => {
   const ctx = stubCtx({ results: [R.greenhouse] });
   const company = await plugin.provider.fetch({ name: 'Reddit', scan_query: 'machine learning engineer', _isBoard: false }, ctx);

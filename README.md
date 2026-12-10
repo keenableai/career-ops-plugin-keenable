@@ -28,7 +28,7 @@ what it adds in `data/scan-history.tsv`.
 ## What leaves your machine
 
 One HTTPS request per query to `api.keenable.ai` (the only host in
-`allowedHosts`), carrying the query text, the result count, an
+`allowedHosts`), carrying the query text (and the optional `objective` setting), the result count, an
 `X-Keenable-Title: career-ops` header and, if you set one, your key. Nothing
 from your CV, tracker or pipeline is sent.
 
@@ -84,10 +84,15 @@ plugins:
     enabled: true
     max_results: 20        # results per query, 1-50
     days_back: 30          # only pages published in the last N days
+    objective: "Finding remote machine learning roles at product companies."  # optional
     sites:                 # replaces the default ATS hosts
       - job-boards.greenhouse.io
       - jobs.ashbyhq.com
 ```
+
+`objective` is optional and sent with every search only when you set it (a
+`portals.yml` entry may set its own). Keep it to what the search is for, not CV
+or personal details. The API describes it as: "Optional. Use for multi-step or ambiguous searches; omit for simple lookups. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters."
 
 `KEENABLE_API_KEY` in `.env` is optional. Without it the plugin uses the keyless
 endpoint, limited to 10 requests/s and 1,000 requests/hour per IP; a key lifts

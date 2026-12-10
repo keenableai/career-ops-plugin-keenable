@@ -55,9 +55,21 @@ function clampInt(value, fallback) {
 
 const SITE_RE = /^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s()"]*)?$/i;
 
+/** The first `max` Unicode code points of `text`, without allocating for the discarded rest. */
+function capCodePoints(text, max) {
+  let count = 0;
+  let end = 0;
+  for (const ch of text) {
+    if (count === max) return text.slice(0, end);
+    count += 1;
+    end += ch.length;
+  }
+  return text;
+}
+
 /** The optional `objective` text (what the search is for), trimmed and capped at the API's 1,000 Unicode code points. */
 function cleanObjective(value) {
-  return typeof value === 'string' ? Array.from(value.trim()).slice(0, 1000).join('') : '';
+  return typeof value === 'string' ? capCodePoints(value.trim(), 1000) : '';
 }
 
 function settingsOf(ctx) {
